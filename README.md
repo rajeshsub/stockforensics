@@ -12,6 +12,9 @@ pinned: false
 
 # StockForensics
 
+[![python-ci](https://github.com/rajeshsub/stockforensics/actions/workflows/python-ci.yml/badge.svg)](https://github.com/rajeshsub/stockforensics/actions/workflows/python-ci.yml)
+[![Deploy to Hugging Face Space](https://github.com/rajeshsub/stockforensics/actions/workflows/deploy-hf.yml/badge.svg)](https://github.com/rajeshsub/stockforensics/actions/workflows/deploy-hf.yml)
+
 Value-investing analysis over the top 10 S&P 500 companies. Computes Graham,
 Buffett Quality, Munger Composite, Earnings Quality and (hybrid) Promoter
 Integrity scores **deterministically in code**. An LLM supplies only qualitative
@@ -189,6 +192,10 @@ cache expires and the stock is next selected.
 
 Offline fixture suite gates coverage (80% target) and CI green. Live adapters are
 `make smoke` (non-gating). `python/`: ruff + black + mypy + bandit, all green.
+
+CI is started by hand (`gh workflow run python-ci.yml`); when it passes on `main`, the
+Hugging Face Space is deployed. It also runs once a week if `main` changed since it last
+passed, and that run deploys nothing.
 
 ```
 71 tests, 0 failures (as of 2026-06-22)

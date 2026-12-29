@@ -13,14 +13,21 @@ concurrency:
 
 jobs:
   deploy:
-    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    # Only a CI run started by hand deploys; the weekly one never does.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'workflow_dispatch')
     runs-on: ubuntu-latest
     env:
       HF_TOKEN: ${{ secrets.HF_TOKEN }}
       HF_SPACE_ID: ${{ vars.HF_SPACE_ID }}
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          # The commit that CI tested, not whatever main holds by now.
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
 
       - name: Provision GEMINI_API_KEY as a Space secret
         if: ${{ env.GEMINI_API_KEY != '' }}
@@ -57,5 +64,5 @@ jobs:
 
           git add -A
           git diff --cached --quiet && echo "No changes to push" && exit 0
-          git commit -m "Deploy from GitHub Actions (${GITHUB_SHA::7})"
+          git commit -m "Deploy from GitHub Actions ($(git -C "$GITHUB_WORKSPACE" rev-parse --short HEAD))"
           git push
