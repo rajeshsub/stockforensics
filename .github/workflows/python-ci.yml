@@ -1,22 +1,54 @@
 name: python-ci
 
+# Everything, started by hand: "Run workflow" on the Actions page, or
+# `gh workflow run python-ci.yml --ref <branch>`. Once a week it runs by itself, if main changed since it
+# last passed. A push starts nothing: run `make check` in python/ first.
 on:
-  push:
-    paths: ["python/**", ".github/workflows/python-ci.yml"]
-  pull_request:
-    paths: ["python/**", ".github/workflows/python-ci.yml"]
+  workflow_dispatch:
+  schedule:
+    - cron: "31 17 * * 0"
 
-defaults:
-  run:
-    working-directory: python
+permissions:
+  contents: read
 
 jobs:
+  # What the weekly run has to do. A run started by hand tests everything. The weekly one skips
+  # files that have passed: the same git tree, whatever its commit. When GitHub can't answer,
+  # everything runs.
+  scope:
+    name: Look for changes
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read # to list the earlier runs
+    outputs:
+      run: ${{ steps.tested.outputs.run }}
+    steps:
+      - id: tested
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tree="$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA" --jq .commit.tree.sha)" || tree=unknown
+          passed="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/python-ci.yml/runs?status=success&per_page=50" \
+            --jq '.workflow_runs[] | select(.event != "pull_request") | .head_commit.tree_id // empty')" || passed=""
+          if [ -n "$tree" ] && grep -qxF "$tree" <<<"$passed"; then
+            echo "These files have passed already: nothing to test."
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          fi
+
   build:
+    needs: scope
+    if: ${{ !cancelled() && needs.scope.outputs.run != 'false' }}
+    defaults:
+      run:
+        working-directory: python
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Install uv
-        uses: astral-sh/setup-uv@v3
+        uses: astral-sh/setup-uv@caf0cab7a618c569241d31dcd442f54681755d39 # v3
         with:
           version: "0.11.16"
       - name: Set up Python 3.12

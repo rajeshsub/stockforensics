@@ -1,7 +1,7 @@
 .DEFAULT_GOAL := help
 SHELL := /bin/bash
 
-.PHONY: help bootstrap dev run-batch test smoke lint typecheck security refresh-universe clean
+.PHONY: help bootstrap dev run-batch check test smoke lint typecheck security refresh-universe clean
 
 help: ## Show targets
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | sort | \
@@ -20,6 +20,8 @@ dev: ## Run Streamlit app on localhost:8501 (hot reload)
 
 run-batch: ## Run one ETL+score batch
 	uv run python -m app.pipeline.runner
+
+check: lint typecheck security test ## Everything CI checks
 
 test: ## Offline gating test suite (coverage 80%)
 	uv run pytest
